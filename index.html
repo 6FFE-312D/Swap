@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>THG Swap Portal</title>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Orbitron', sans-serif;
+      background: radial-gradient(circle at top, #0a0f2c, #000);
+      color: #00f5ff;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 400px;
+      margin: 5% auto;
+      padding: 20px;
+    }
+
+    .title {
+      font-size: 2rem;
+      color: #0ff;
+      text-shadow: 0 0 20px #0ff;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+      color: #aaa;
+      line-height: 1.4;
+    }
+
+    .card {
+      background: rgba(20, 30, 60, 0.8);
+      border: 1px solid #0ff;
+      border-radius: 15px;
+      padding: 20px;
+      margin: 20px 0;
+      box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+    }
+
+    input {
+      width: 80%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 10px;
+      border: none;
+      text-align: center;
+      font-size: 1rem;
+      background: #111;
+      color: #0ff;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      cursor: pointer;
+      background: linear-gradient(90deg, #0ff, #7f00ff);
+      color: white;
+      box-shadow: 0 0 15px #0ff;
+      transition: 0.3s;
+    }
+
+    .btn:hover {
+      box-shadow: 0 0 25px #7f00ff;
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="title">🚀 THG Swap Portal</h1>
+    <p class="subtitle">
+      หมายเหตุ: เหรียญ THB-G เป็นเหรียญที่ถูกสร้างขึ้นตามจำนวน Stablecoin ที่มีอยู่ข้างใน smart contract และจะถูกทำลายเมื่อนำมาขายผ่าน smart contract ตัวนี้
+    </p>
+
+    <button id="connectBtn" class="btn">🔗 Connect Wallet</button>
+
+    <div class="card">
+      <h2>Swap USDT → THG</h2>
+      <input id="usdtAmount" type="number" placeholder="จำนวน USDT" />
+      <button id="buyBtn" class="btn">Buy THG</button>
+    </div>
+
+    <div class="card">
+      <h2>Swap THG → USDT</h2>
+      <input id="thgAmount" type="number" placeholder="จำนวน THG" />
+      <button id="sellBtn" class="btn">Sell THG</button>
+    </div>
+  </div>
+
+  <script>
+    let provider, signer, thgContract;
+
+    const contractAddress = "0x0c4d1B3927499DB9e1FcA20B1259fd6D5f9Ce574"; // 👉 ใส่ THBGToken address
+    const contractABI = [
+  "function buy(uint8 stableIndex, uint256 stableAmount) external",
+  "function sell(uint8 stableIndex, uint256 thgAmount) external",
+  "function balanceOf(address account) external view returns (uint256)"
+];                 // 👉 ใส่ ABI ของคุณ
+    const usdtAddress = "0xc2132D05D31c914a87C6611C10748AEb04B58e8F";      // 👉 ใส่ USDT address
+    const usdtABI = [
+      "function approve(address spender, uint256 amount) external returns (bool)"
+    ];
+
+    document.getElementById("connectBtn").addEventListener("click", async () => {
+      if (window.ethereum) {
+        provider = new ethers.providers.Web3Provider(window.ethereum);
+        await provider.send("eth_requestAccounts", []);
+        signer = provider.getSigner();
+        thgContract = new ethers.Contract(contractAddress, contractABI, signer);
+        alert("Wallet Connected!");
+      } else {
+        alert("กรุณาติดตั้ง MetaMask");
+      }
+    });
+
+    // Buy THG
+    document.getElementById("buyBtn").addEventListener("click", async () => {
+      const amount = document.getElementById("usdtAmount").value;
+      if (!amount) return alert("กรอกจำนวน USDT");
+
+      const usdt = new ethers.Contract(usdtAddress, usdtABI, signer);
+      const amt = ethers.utils.parseUnits(amount, 6);
+
+      // 1. Approve USDT
+      let tx = await usdt.approve(contractAddress, amt);
+      await tx.wait();
+
+      // 2. Call buy()
+      tx = await thgContract.buy(0, amt);
+      await tx.wait();
+      alert("ซื้อ THG สำเร็จ!");
+    });
+
+    // Sell THG
+    document.getElementById("sellBtn").addEventListener("click", async () => {
+      const amount = document.getElementById("thgAmount").value;
+      if (!amount) return alert("กรอกจำนวน THG");
+
+      const amt = ethers.utils.parseUnits(amount, 6);
+
+      const tx = await thgContract.sell(0, amt);
+      await tx.wait();
+      alert("ขาย THG สำเร็จ!");
+    });
+  </script>
+</body>
+</html>
